@@ -119,7 +119,7 @@ cast: [{ slot: "right", name: "安田 修（ヤス）", role: "保守業者の�
 }
 if (stage === 3) {
 return {
-key: "m4-s3", bg: "office", mood,
+key: "m4-s3", bg: "office-night", mood,
 caption: s.badEnd
 ? "ホゲは引き渡された。だが、確かめきっていない何かが残っている。"
 : "証拠は揃った。誰を告発するかは、証拠が決める。",
@@ -130,7 +130,7 @@ cast: [
 };
 }
 return {
-key: "m4-s4", bg: "clear", mood,
+key: "m4-s4", bg: "office", mood,
 caption: "病院事件は、真の解決を迎えた。「事件の報告書」で答え合わせができる。",
 cast: [
 { slot: "left", name: "ホゲ", role: "保守業者の技術者", color: "#9fd97f", tone: "安堵"},

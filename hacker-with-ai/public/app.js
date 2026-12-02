@@ -488,6 +488,9 @@ let novel = null; // { spotId, title, cast, lines, idx }
 function startNovel(spotId, dlg) {
   if (!dlg || !Array.isArray(dlg.lines) || dlg.lines.length === 0) return;
   novel = { spotId, title: dlg.title ?? "", cast: dlg.cast ?? [], lines: dlg.lines, idx: 0 };
+  // ダイアログに bg があれば、再生中だけステージ背景をその場所に切り替える。
+  // 終了時は endNovel → renderStage が場面の背景に戻す。
+  if (dlg.bg) $("stage").className = `stage bg-${dlg.bg}`;
   $("novel-window").hidden = false;
   $("stage-caption").hidden = true;
   showNovelLine();
