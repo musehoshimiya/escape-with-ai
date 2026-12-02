@@ -221,7 +221,7 @@ function sceneFor(s) {
   const mood = s.recovered ? "clear" : locked ? "alert" : "normal";
   if (stage <= 1) {
     return {
-      key: "m1-s1", bg: "hospital", mood,
+      key: "m1-s1", bg: "hospital-alert", mood,
       caption: "病院は全システム停止中。まずは手がかりを集めて、本物の通知を特定しよう。",
       cast: [
         { slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f", tone: "困惑" },
@@ -251,7 +251,7 @@ function sceneFor(s) {
     };
   }
   return {
-    key: "m1-s6", bg: "clear", mood,
+    key: "m1-s6", bg: "hospital-night", mood,
     caption: "病院システムは復旧した。「事件の報告書」で答え合わせができる。",
     cast: [
       { slot: "left", name: "小林 ユイ", role: "看護師", color: "#7fb2d9", tone: "安堵" },
@@ -306,6 +306,7 @@ export function guiView(s) {
         ? {
             interview: {
               title: "聞き込み",
+              bg: "hospital-lobby",
               cast: [{ slot: "left", name: "山田", role: "病院の受付", color: "#b2d97f" }],
               lines: toDialogueLines(INTERVIEW_TEXT, "山田"),
             },
