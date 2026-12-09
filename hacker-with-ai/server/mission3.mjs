@@ -172,7 +172,7 @@ cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0
 };
 }
 return {
-key: "m3-s4", bg: "clear", mood,
+key: "m3-s4", bg: "home", mood,
 caption: "祖父の手紙は、孫の手に渡った。「事件の報告書」で答え合わせができる。",
 cast: [{ slot: "right", name: "森川 葵", role: "依頼人・孫", color: "#a0c8e8", tone: "涙ぐむ"}],
 };
