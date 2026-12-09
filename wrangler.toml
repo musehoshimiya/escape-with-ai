@@ -13,3 +13,9 @@ class_name = "Session"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Session"]
+
+# プレビュー（PRブランチの wrangler preview）用。本番とは別の
+# Durable Object 名前空間が自動で用意され、セッションは分離される。
+[[previews.durable_objects.bindings]]
+name = "SESSION"
+class_name = "Session"
