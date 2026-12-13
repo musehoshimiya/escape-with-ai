@@ -320,6 +320,16 @@ function render(state) {
     $("celebrated-line").textContent = state.celebrated ? "🎉 AIからお祝いが届いたよ" : "";
   }
 
+  // Xへの投稿（解決バナーの中。ネタバレなしの文面をWeb Intentで渡す）
+  const shareBtn = $("x-share-btn");
+  shareBtn.hidden = !state.recovered;
+  if (state.recovered) {
+    const shareText = state.allCleared
+      ? "相方AIと一緒に、事件簿の依頼をすべて解決した！『相方AI探偵事務所』は、自分のAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #相方AI探偵事務所"
+      : "相方AIと一緒に事件を解決した！『相方AI探偵事務所』は、自分のAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #相方AI探偵事務所";
+    shareBtn.href = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}`;
+  }
+
   // 次の事件への導線（解決バナーの中に明示する）
   const nextBtn = $("next-case-btn");
   const nextLine = $("next-case-line");

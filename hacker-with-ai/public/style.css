@@ -1024,3 +1024,16 @@ input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); bor
 .debug-title { font-weight: 700; letter-spacing: .12em; color: #c9a227; }
 .debug-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .debug-panel button { padding: 4px 10px; font-size: 13px; min-height: 32px; }
+
+/* X投稿ボタン（既存ボタンの平仄に合わせたリンク） */
+.share-link {
+  display: inline-block; background: var(--surface); border: var(--line); color: var(--text);
+  padding: 8px 16px; font-size: 14px; border-radius: var(--radius); text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+.share-link:hover { border-color: var(--accent); color: var(--accent-text); background: rgba(201,168,106,0.12); }
+.share-link[hidden] { display: none; }
+.recovered-banner .share-link { padding: 6px 12px; margin-top: 6px; font-size: 13px; }
+@media (max-width: 720px) {
+  .share-link { min-height: 44px; padding: 10px 14px; box-sizing: border-box; }
+}
