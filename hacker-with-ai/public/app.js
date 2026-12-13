@@ -305,15 +305,18 @@ function render(state) {
 
   // 結末シナリオの全文はバナーではなく「現場」の文言レイヤーで読む。
   // バナーは見出しと再挑戦／検証し直しの導線だけに留める。
-  $("gameover-banner").hidden = !state.gameOver;
-  $("badend-banner").hidden = !state.badEnd;
+  // バナーは同時に1枚だけ。デバッグ操作等で状態が重なっても積み重ならないよう、
+  // 現在の結末として重い順（ゲームオーバー＞告発の検証＞解決）を優先する。
+  const banner = state.gameOver ? "gameover" : state.badEnd ? "badend" : state.recovered ? "recovered" : null;
+  $("gameover-banner").hidden = banner !== "gameover";
+  $("badend-banner").hidden = banner !== "badend";
+  $("recovered-banner").hidden = banner !== "recovered";
 
   renderCasebook(state);
   renderStage(state);
 
-  $("recovered-banner").hidden = !state.recovered;
-  if (state.recovered && state.clearMessage) $("banner-main").textContent = state.clearMessage;
-  if (state.recovered && state.clearWord) {
+  if (banner === "recovered" && state.clearMessage) $("banner-main").textContent = state.clearMessage;
+  if (banner === "recovered" && state.clearWord) {
     $("clear-word-line").textContent = state.celebrated
       ? ""
       : `達成キーワードは「${state.clearWord}」。AIに「ゲームのお祝い：${state.clearWord}」と話しかけてみよう。`;
@@ -323,7 +326,7 @@ function render(state) {
   // 次の事件への導線（解決バナーの中に明示する）
   const nextBtn = $("next-case-btn");
   const nextLine = $("next-case-line");
-  if (state.recovered && state.casebook) {
+  if (banner === "recovered" && state.casebook) {
     const next = state.casebook.find((c) => c.status === "open" && !c.started) ?? state.casebook.find((c) => c.status === "open");
     if (next) {
       nextLine.textContent = "事件簿に、新しい依頼が届いています。";

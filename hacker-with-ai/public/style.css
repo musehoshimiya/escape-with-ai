@@ -1445,3 +1445,13 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   .banner-sub { flex-basis: 100%; }
   .recovered-banner button, .badend-banner button { margin-left: 0; }
 }
+
+/* ---- バナー3枚積み重なり修正 ----
+   上の display:flex が hidden 属性を上書きし、状態に関係なく
+   解決／ゲームオーバー／告発検証の3枚が常時表示されていた。
+   hidden は必ず効かせ、表示は app.js 側でも同時に1枚だけに絞る。 */
+.recovered-banner[hidden], .badend-banner[hidden] { display: none !important; }
+@media (min-width: 721px) {
+  /* 1枚でも現場を押しつぶさないよう上限をさらに絞る（内部スクロール維持） */
+  .recovered-banner, .badend-banner { max-height: min(15dvh, 104px); }
+}
