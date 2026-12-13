@@ -1017,3 +1017,16 @@ input[type="text"]:focus, textarea:focus { outline: 1px solid var(--accent); bor
 *::-webkit-scrollbar-thumb { background: rgba(201,162,39,.35); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 *::-webkit-scrollbar-thumb:hover { background: rgba(201,162,39,.6); background-clip: padding-box; }
 *::-webkit-scrollbar-corner { background: transparent; }
+
+/* X投稿ボタン（既存ボタンの平仄に合わせたリンク） */
+.share-link {
+  display: inline-block; background: var(--surface); border: var(--line); color: var(--text);
+  padding: 8px 16px; font-size: 14px; border-radius: var(--radius); text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+.share-link:hover { border-color: var(--accent); color: var(--accent-text); background: rgba(201,168,106,0.12); }
+.share-link[hidden] { display: none; }
+.recovered-banner .share-link { padding: 6px 12px; margin-top: 6px; font-size: 13px; }
+@media (max-width: 720px) {
+  .share-link { min-height: 44px; padding: 10px 14px; box-sizing: border-box; }
+}
