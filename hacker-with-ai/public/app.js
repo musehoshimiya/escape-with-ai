@@ -298,10 +298,9 @@ function render(state) {
   latestState = state;
   $("debug-panel").hidden = !(debugRequested && state.debugEnabled);
   if (state.mission) {
-    $("mission-title").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
+    // 事件名・状態は事件簿で読めるため、見出し帯は出さない。目標文だけ事件簿内に残す。
     $("mission-goal").textContent = `${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
   }
-  $("player-line").textContent = `${state.name} と相方AI`;
 
   // 結末シナリオの全文はバナーではなく「現場」の文言レイヤーで読む。
   // バナーは見出しと再挑戦／検証し直しの導線だけに留める。
