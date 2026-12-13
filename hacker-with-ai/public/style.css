@@ -1416,3 +1416,32 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   .debug-panel button { min-height: 40px; }
   input[type="text"], textarea { font-size: 16px; }
 }
+
+/* ---- クリア後画面の修正: 解決バナーを付箋程度に圧縮 ----
+   バナーが画面上半分を占めて現場を押しつぶしていたため、
+   横並びのコンパクトな付箋にし、ステージを主役に戻す。
+   デスクトップ100dvh・バナー上限＋内部スクロールの文法は維持。 */
+.recovered-banner, .badend-banner {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px 14px; padding: 8px 14px; margin-bottom: 8px;
+}
+.banner-main { flex: none; }
+.banner-sub { flex: 1 1 320px; margin-top: 0; }
+.recovered-banner button, .badend-banner button {
+  flex: none; margin-top: 0; margin-left: auto;
+}
+@media (min-width: 721px) {
+  .recovered-banner, .badend-banner {
+    max-height: 15dvh; overflow-y: auto;
+  }
+  /* 見出しの紙も少し薄くして、クリア後も現場の高さを確保する */
+  .mission-head { padding-top: 9px; padding-bottom: 8px; }
+  /* ステージが低くなっても文言ウィンドウが全面を覆わない */
+  .stage-caption { min-height: 88px; bottom: 56px; }
+  .novel-window { min-height: 104px; bottom: 56px; }
+}
+@media (max-width: 720px) {
+  .recovered-banner, .badend-banner { padding: 8px 12px; }
+  .banner-sub { flex-basis: 100%; }
+  .recovered-banner button, .badend-banner button { margin-left: 0; }
+}
