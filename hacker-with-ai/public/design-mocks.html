@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>相方AI探偵事務所 — デザイン候補モック（Issue #20）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html,body { height: 100%; }
+  body { font-family: "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:#17151c; color:#eee; }
+  /* ---------- 案切り替えバー（モック専用UI） ---------- */
+  .switcher { position: sticky; top:0; z-index:50; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    padding:10px 14px; background:#100e14; border-bottom:1px solid #333; }
+  .switcher b { font-size:13px; letter-spacing:.08em; color:#cbb; margin-right:4px; }
+  .switcher button { font:inherit; font-size:13px; padding:8px 14px; border-radius:999px; cursor:pointer;
+    background:#241f2e; color:#ddd; border:1px solid #4a4258; }
+  .switcher button[aria-pressed="true"] { background:#e8e2f2; color:#1c1826; border-color:#e8e2f2; font-weight:700; }
+  .aim { width:100%; font-size:13px; color:#b9b2c9; }
+  .aim strong { color:#fff; }
+  .mock { display:none; }
+  .mock.on { display:block; }
+
+  /* 共通の骨格：事件簿 / 現場 / 調べる */
+  .game { display:grid; grid-template-columns: 210px 1fr 240px; gap:0; min-height: calc(100dvh - 96px); }
+  .stage { position:relative; overflow:hidden; min-height:520px; }
+  .stage img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .stage img.char { position:absolute; bottom:0; height:86%; left:50%; transform:translateX(-50%);
+    filter: drop-shadow(0 10px 24px rgba(0,0,0,.35)); }
+  .stage img.char.sub { left:auto; right:6%; transform:none; height:78%; opacity:.96; }
+  .mission { padding:14px 18px 4px; }
+  .mission h1 { font-size:20px; }
+  .mission p { font-size:13.5px; opacity:.85; margin-top:4px; line-height:1.6; }
+  .casebook, .spots { padding:14px; }
+  .casebook h2, .spots h2 { font-size:12px; letter-spacing:.3em; margin-bottom:10px; }
+  .case { padding:10px 12px; margin-bottom:8px; font-size:13.5px; line-height:1.5; }
+  .case small { display:block; font-size:11px; opacity:.7; }
+  .spot { display:block; width:100%; text-align:left; font:inherit; padding:12px; margin-bottom:8px;
+    font-size:14px; cursor:pointer; line-height:1.45; }
+  .spot small { display:block; font-size:11.5px; opacity:.72; margin-top:2px; }
+  .caption { position:absolute; left:0; right:0; bottom:0; padding:22px 30px 26px; z-index:3; }
+  .caption .who { font-size:13px; margin-bottom:6px; }
+  .caption .line { font-size:19px; line-height:1.9; }
+  .caption .next { float:right; font-size:13px; margin-top:8px; }
+  .tools { position:absolute; top:12px; right:14px; z-index:4; display:flex; gap:8px; }
+  .tools span { width:38px; height:38px; display:grid; place-items:center; font-size:16px; cursor:pointer; }
+
+  /* ============================================================
+     案A「紙の事件簿」— 画面全体を机の上の書類にする。
+     角丸と影を捨て、紙・罫線・朱印・付箋だけで強弱を作る。
+     ============================================================ */
+  .mock-a { background:#3a332a; background-image:radial-gradient(ellipse at 50% 0%, #554a3a, #2e2820 75%); }
+  .mock-a .game { gap:18px; padding:20px; align-items:start; }
+  .mock-a .mission { grid-column:1/-1; background:#f4ecd9; color:#2c2620; padding:16px 22px;
+    box-shadow:0 3px 0 rgba(0,0,0,.35); transform:rotate(-.2deg); position:relative; }
+  .mock-a .mission h1 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.06em; }
+  .mock-a .mission::after { content:"調査中"; position:absolute; right:20px; top:14px; color:#b3392e;
+    border:2px solid #b3392e; border-radius:4px; padding:2px 8px; font-size:13px; letter-spacing:.3em;
+    transform:rotate(6deg); opacity:.85; font-family:"Hiragino Mincho ProN",serif; }
+  .mock-a .casebook { background:#efe6d0; color:#2c2620; box-shadow:0 3px 0 rgba(0,0,0,.35);
+    background-image:repeating-linear-gradient(transparent 0 31px, rgba(90,70,40,.18) 31px 32px); }
+  .mock-a .casebook h2 { color:#7a5c33; }
+  .mock-a .case { border-bottom:1px dashed rgba(90,70,40,.4); padding:8px 2px; margin:0; }
+  .mock-a .case.now { background:#fff6d8; box-shadow:inset 3px 0 #b3392e; padding-left:8px; }
+  .mock-a .stage { border:10px solid #f7f2e4; border-bottom-width:34px; box-shadow:0 14px 34px rgba(0,0,0,.5);
+    transform:rotate(.3deg); min-height:560px; }
+  .mock-a .caption { background:rgba(20,16,10,.78); color:#f6efdd; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; }
+  .mock-a .caption .who { color:#e8c98a; letter-spacing:.2em; }
+  .mock-a .spots { background:transparent; padding:4px 0; }
+  .mock-a .spots h2 { color:#d8c9a3; }
+  .mock-a .spot { background:#fdf6c9; color:#3a3320; border:none; box-shadow:0 3px 6px rgba(0,0,0,.4);
+    transform:rotate(-1deg); border-radius:0; }
+  .mock-a .spot:nth-child(odd) { background:#ffe3ec; transform:rotate(1.2deg); }
+  .mock-a .spot:nth-child(3n) { background:#dff2e2; transform:rotate(-.4deg); }
+  .mock-a .spot.done { opacity:.55; text-decoration:line-through; }
+  .mock-a .tools span { background:#f4ecd9; color:#2c2620; border-radius:50%; box-shadow:0 2px 5px rgba(0,0,0,.4); }
+
+  /* ============================================================
+     案B「絵に溶けるADV」— パネルを全部消し、背景と立ち絵が画面そのもの。
+     操作は下端の文言ウィンドウと、絵の上に浮く最小限の札だけ。
+     ============================================================ */
+  .mock-b .game { display:block; position:relative; }
+  .mock-b .stage { min-height: calc(100dvh - 96px); }
+  .mock-b .mission { position:absolute; z-index:5; top:18px; left:22px; color:#fff; padding:0;
+    text-shadow:0 1px 10px rgba(30,20,40,.75), 0 0 2px rgba(30,20,40,.9); max-width:520px; }
+  .mock-b .mission h1 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:24px; letter-spacing:.08em; }
+  .mock-b .casebook { position:absolute; z-index:5; top:104px; left:22px; padding:0; color:#fff;
+    text-shadow:0 1px 8px rgba(30,20,40,.8); }
+  .mock-b .casebook h2 { display:none; }
+  .mock-b .case { padding:3px 0; margin:0; font-size:13px; opacity:.55; }
+  .mock-b .case.now { opacity:1; font-weight:700; }
+  .mock-b .case.now::before { content:"▶ "; font-size:10px; }
+  .mock-b .case small { display:inline; margin-left:8px; }
+  .mock-b .spots { position:absolute; z-index:5; right:22px; top:50%; transform:translateY(-58%);
+    padding:0; width:230px; }
+  .mock-b .spots h2 { display:none; }
+  .mock-b .spot { background:rgba(255,252,248,.82); color:#43354a; border:1px solid rgba(255,255,255,.9);
+    border-radius:999px; padding:11px 18px; backdrop-filter:blur(6px);
+    box-shadow:0 6px 18px rgba(60,40,80,.25); }
+  .mock-b .spot small { display:none; }
+  .mock-b .spot.done { opacity:.45; }
+  .mock-b .caption { left:50%; right:auto; transform:translateX(-50%); bottom:26px; width:min(880px,92%);
+    background:linear-gradient(180deg, rgba(255,251,246,.88), rgba(255,244,238,.94)); color:#3d2f42;
+    border-radius:18px; padding:20px 30px 18px; box-shadow:0 14px 40px rgba(50,30,70,.35);
+    border:1px solid rgba(255,255,255,.95); }
+  .mock-b .caption .who { display:inline-block; background:#e88bb0; color:#fff; font-weight:700;
+    padding:3px 16px; border-radius:999px; letter-spacing:.12em; margin-bottom:10px; }
+  .mock-b .caption .line { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; }
+  .mock-b .tools span { background:rgba(255,252,248,.85); color:#43354a; border-radius:50%; }
+
+  /* ============================================================
+     案C「素材パステル」— 色は背景の空と夕焼けから拾う。
+     暗色UIをやめ、明るい水色×桃色×白で絵とUIを一つの画面にする。
+     ============================================================ */
+  .mock-c { background:linear-gradient(180deg,#bfe0f2 0%, #f6d9c8 55%, #f9e8dd 100%); color:#4a3b47; }
+  .mock-c .game { gap:16px; padding:18px; align-items:start; }
+  .mock-c .mission { grid-column:1/-1; background:rgba(255,255,255,.75); border-radius:20px; padding:16px 24px;
+    box-shadow:0 8px 24px rgba(120,90,110,.18); }
+  .mock-c .mission h1 { color:#7a4a63; letter-spacing:.04em; }
+  .mock-c .casebook, .mock-c .spots { background:rgba(255,255,255,.68); border-radius:20px;
+    box-shadow:0 8px 24px rgba(120,90,110,.16); }
+  .mock-c .casebook h2, .mock-c .spots h2 { color:#a06a86; }
+  .mock-c .case { background:#fff; border-radius:14px; box-shadow:0 3px 10px rgba(120,90,110,.12); }
+  .mock-c .case.now { background:#ffeef4; outline:2px solid #f2a7c3; }
+  .mock-c .stage { border-radius:24px; box-shadow:0 16px 40px rgba(120,90,110,.3); min-height:560px;
+    outline:4px solid rgba(255,255,255,.85); }
+  .mock-c .caption { background:linear-gradient(180deg, transparent, rgba(255,246,240,.92) 38%);
+    color:#4a3b47; padding-top:64px; }
+  .mock-c .caption .who { color:#c45d8c; font-weight:700; letter-spacing:.15em; }
+  .mock-c .caption .line { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; }
+  .mock-c .spot { background:#fff; color:#4a3b47; border:none; border-radius:16px;
+    box-shadow:0 4px 12px rgba(120,90,110,.14); }
+  .mock-c .spot:hover { background:#ffeef4; }
+  .mock-c .spot.done { opacity:.5; }
+  .mock-c .tools span { background:rgba(255,255,255,.9); color:#a06a86; border-radius:50%;
+    box-shadow:0 4px 12px rgba(120,90,110,.2); }
+
+  /* ============================================================
+     案D「映画のスクリーン」— 黒い額縁の中で現場だけが光る。
+     事件簿と調べるは細いレールに退き、文字は縦の章立てで置く。
+     ============================================================ */
+  .mock-d { background:#050505; color:#d8d2c4; }
+  .mock-d .game { grid-template-columns: 150px 1fr 190px; min-height:calc(100dvh - 96px); }
+  .mock-d .mission { grid-column:1/-1; text-align:center; padding:20px 0 6px; }
+  .mock-d .mission h1 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-weight:500;
+    letter-spacing:.5em; font-size:19px; }
+  .mock-d .mission p { letter-spacing:.14em; font-size:12px; color:#9a937f; }
+  .mock-d .casebook { border-right:1px solid #26241f; padding:26px 18px; }
+  .mock-d .casebook h2, .mock-d .spots h2 { color:#6f6a5c; letter-spacing:.45em; }
+  .mock-d .case { padding:9px 0; margin:0; border-bottom:1px solid #1d1c18; color:#8f897b; font-size:13px; }
+  .mock-d .case.now { color:#f0e9d8; }
+  .mock-d .stage { min-height:600px; box-shadow:inset 0 0 120px rgba(0,0,0,.55); }
+  .mock-d .stage img.bg { filter:saturate(.92) brightness(.96); }
+  .mock-d .caption { background:linear-gradient(180deg, transparent, rgba(0,0,0,.82) 45%);
+    color:#f2ecdc; text-align:center; padding:70px 12% 30px; }
+  .mock-d .caption .who { letter-spacing:.5em; color:#c9bfa5; font-size:12px; }
+  .mock-d .caption .line { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:20px; }
+  .mock-d .caption .next { float:none; display:block; color:#9a937f; letter-spacing:.3em; }
+  .mock-d .spots { border-left:1px solid #26241f; padding:26px 18px; }
+  .mock-d .spot { background:none; border:none; border-bottom:1px solid #1d1c18; color:#d8d2c4;
+    padding:11px 2px; margin:0; border-radius:0; }
+  .mock-d .spot:hover { color:#fff; padding-left:8px; }
+  .mock-d .spot.done { color:#57534a; }
+  .mock-d .tools span { color:#d8d2c4; border:1px solid #3a382f; border-radius:50%; background:rgba(0,0,0,.4); }
+
+  @media (max-width: 760px) {
+    .game { grid-template-columns: 1fr !important; }
+    .stage { min-height: 62dvh !important; order:-1; }
+    .mock-b .spots { top:auto; bottom:190px; transform:none; width:190px; }
+    .mock-b .casebook { display:none; }
+    .caption .line { font-size:16.5px; }
+  }
+</style>
+</head>
+<body>
+<nav class="switcher" aria-label="デザイン候補の切り替え">
+  <b>デザイン候補（Issue #20）</b>
+  <button data-mock="a" aria-pressed="true">A 紙の事件簿</button>
+  <button data-mock="b" aria-pressed="false">B 絵に溶けるADV</button>
+  <button data-mock="c" aria-pressed="false">C 素材パステル</button>
+  <button data-mock="d" aria-pressed="false">D 映画のスクリーン</button>
+  <p class="aim" id="aim"></p>
+</nav>
+
+<template id="tpl">
+  <div class="game">
+    <header class="mission">
+      <h1>病院事件 ― 偽メールを見分ける</h1>
+      <p>病院のシステムが止まってしまった。職員に届いたメールの中に、偽物が混ざっているらしい。</p>
+    </header>
+    <aside class="casebook">
+      <h2>事件簿</h2>
+      <div class="case">写真コンテストの鑑定<small>解決</small></div>
+      <div class="case now">病院事件 ― 偽メールを見分ける<small>調査中</small></div>
+      <div class="case">写真館の遺品<small>NEW</small></div>
+      <div class="case">病院事件の真相<small></small></div>
+    </aside>
+    <main class="stage">
+      <img class="bg" src="bg/office-day.webp" alt="">
+      <img class="char sub" src="char/saeki-koichi.webp" alt="">
+      <img class="char" src="char/kobayashi-yui.webp" alt="">
+      <div class="tools"><span title="読み直し">▤</span><span title="文言を消す">⛶</span></div>
+      <div class="caption">
+        <div class="who">小林 ユイ</div>
+        <div class="line">「復旧ページだと思って、ログインしちゃったんです……。あのメール、本物じゃなかったんですか」</div>
+        <span class="next">▼ 次へ</span>
+      </div>
+    </main>
+    <aside class="spots">
+      <h2>調べる</h2>
+      <button class="spot done">院内メール<small>✓ 見分け済み</small></button>
+      <button class="spot">小林ユイへの聞き込み<small>看護師</small></button>
+      <button class="spot">情報システム課<small>佐伯 恒一</small></button>
+      <button class="spot">SNSの投稿<small>公開情報</small></button>
+      <button class="spot">相方へのヒント<small>「偽メールの見分け方」</small></button>
+    </aside>
+  </div>
+</template>
+
+<section class="mock mock-a on" data-mock="a"></section>
+<section class="mock mock-b" data-mock="b"></section>
+<section class="mock mock-c" data-mock="c"></section>
+<section class="mock mock-d" data-mock="d"></section>
+
+<script>
+  const AIMS = {
+    a: "<strong>A 紙の事件簿</strong> ― 狙い：画面全体を「机の上の書類」にし、紙・罫線・朱印・付箋だけで強弱を作る。角丸と影の均一さを捨てる案。",
+    b: "<strong>B 絵に溶けるADV</strong> ― 狙い：パネルを全部消して背景と立ち絵を画面そのものにし、操作は文言ウィンドウと浮く札だけにする案。",
+    c: "<strong>C 素材パステル</strong> ― 狙い：暗色UIをやめ、背景の空と夕焼けから拾った明るい色で絵とUIを一つの画面にする案。",
+    d: "<strong>D 映画のスクリーン</strong> ― 狙い：黒い額縁の中で現場だけを光らせ、事件簿と調べるを細いレールに退かせる案。"
+  };
+  const tpl = document.getElementById("tpl");
+  document.querySelectorAll(".mock").forEach(m => m.appendChild(tpl.content.cloneNode(true)));
+  const aim = document.getElementById("aim");
+  function show(key) {
+    document.querySelectorAll(".mock").forEach(m => m.classList.toggle("on", m.dataset.mock === key));
+    document.querySelectorAll(".switcher button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.mock === key)));
+    aim.innerHTML = AIMS[key];
+    history.replaceState(null, "", "?mock=" + key);
+  }
+  document.querySelectorAll(".switcher button").forEach(b =>
+    b.addEventListener("click", () => show(b.dataset.mock)));
+  const initial = new URLSearchParams(location.search).get("mock");
+  show(AIMS[initial] ? initial : "a");
+</script>
+</body>
+</html>
