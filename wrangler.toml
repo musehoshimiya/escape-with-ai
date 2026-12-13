@@ -9,7 +9,7 @@ DEBUG_MODE = "on"
 
 [assets]
 directory = "./hacker-with-ai/public"
-run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
+run_worker_first = ["/api/*", "/mcp", "/mcp/*", "/audio/*"]
 
 [[durable_objects.bindings]]
 name = "SESSION"
@@ -24,3 +24,16 @@ new_sqlite_classes = ["Session"]
 [[previews.durable_objects.bindings]]
 name = "SESSION"
 class_name = "Session"
+
+# 音素材（将来の実素材BGM／効果音）は公開リポジトリに置かず、R2（非公開）に置いて
+# Worker の /audio/* から配信する（Issue #12）。R2有効化とバケット作成が済むまでは
+# バインディングを有効化しない（存在しないバケットを指すとデプロイが失敗するため）。
+# 準備ができたら、以下のコメントを外す。本番とプレビューでバケットを分ける。
+#
+# [[r2_buckets]]
+# binding = "AUDIO_BUCKET"
+# bucket_name = "escape-with-ai-audio"
+#
+# [[previews.r2_buckets]]
+# binding = "AUDIO_BUCKET"
+# bucket_name = "escape-with-ai-audio-preview"

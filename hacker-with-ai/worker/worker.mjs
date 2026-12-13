@@ -214,10 +214,100 @@ export class Session {
   }
 }
 
+
+// 音素材（将来の実素材BGM／効果音）の配信受け口。
+// 音源ファイルは公開リポジトリに置かず、Cloudflare R2（非公開バケット）に置き、
+// この Worker の /audio/* からだけ配信する想定（Issue #12）。
+// バインディング AUDIO_BUCKET が無い環境（R2未有効化・プレビュー等）では 404 を返し、
+// クライアント側は Web Audio 合成音へフォールバックする。音源自体はまだ置いていない。
+const AUDIO_CONTENT_TYPES = {
+  mp3: "audio/mpeg",
+  ogg: "audio/ogg",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  webm: "audio/webm",
+};
+
+function audioKeyOf(pathname) {
+  if (!pathname.startsWith("/audio/")) return null;
+  let key;
+  try {
+    key = decodeURIComponent(pathname.slice("/audio/".length));
+  } catch {
+    return null;
+  }
+  if (!key || key.startsWith("/") || key.includes("\\")) return null;
+  const segments = key.split("/");
+  if (segments.some((seg) => !seg || seg === "." || seg === "..")) return null;
+  const ext = key.split(".").pop()?.toLowerCase() ?? "";
+  if (!Object.hasOwn(AUDIO_CONTENT_TYPES, ext)) return null;
+  return key;
+}
+
+function parseSingleRange(header) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header ?? "").trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  if (m[1] === "") return { suffix: Number(m[2]) };
+  const offset = Number(m[1]);
+  if (m[2] === "") return { offset };
+  const end = Number(m[2]);
+  if (end < offset) return null;
+  return { offset, length: end - offset + 1 };
+}
+
+async function serveAudio(req, env, pathname) {
+  const key = audioKeyOf(pathname);
+  if (!key) return json({ error: "audio not found" }, 404);
+  if (!env.AUDIO_BUCKET) return json({ error: "audio not configured" }, 404);
+
+  const range = req.method === "GET" ? parseSingleRange(req.headers.get("range")) : null;
+  const object =
+    req.method === "HEAD"
+      ? await env.AUDIO_BUCKET.head(key)
+      : await env.AUDIO_BUCKET.get(key, range ? { range } : undefined);
+  if (!object) return json({ error: "audio not found" }, 404);
+
+  const ext = key.split(".").pop().toLowerCase();
+  const headers = new Headers();
+  headers.set(
+    "Content-Type",
+    object.httpMetadata?.contentType || AUDIO_CONTENT_TYPES[ext]
+  );
+  headers.set("Cache-Control", "private, max-age=3600");
+  headers.set("Accept-Ranges", "bytes");
+  if (object.httpEtag) headers.set("ETag", object.httpEtag);
+
+  if (
+    !range &&
+    object.httpEtag &&
+    req.headers.get("if-none-match") === object.httpEtag
+  ) {
+    return new Response(null, { status: 304, headers });
+  }
+
+  if (range && object.range) {
+    const offset = object.range.offset ?? 0;
+    const length = object.range.length ?? object.size - offset;
+    headers.set(
+      "Content-Range",
+      `bytes ${offset}-${offset + length - 1}/${object.size}`
+    );
+    headers.set("Content-Length", String(length));
+    return new Response(object.body, { status: 206, headers });
+  }
+
+  headers.set("Content-Length", String(object.size));
+  return new Response(req.method === "HEAD" ? null : object.body, { headers });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname;
+
+    if (path.startsWith("/audio/") && (req.method === "GET" || req.method === "HEAD")) {
+      return serveAudio(req, env, path);
+    }
 
     if (path === "/api/sessions" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
