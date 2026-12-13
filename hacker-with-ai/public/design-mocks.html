@@ -108,6 +108,23 @@
   .mock-b .tools span { background:rgba(255,252,248,.85); color:#43354a; border-radius:50%; }
 
   /* ============================================================
+     合成案A+B「紙の事件簿 × 絵に溶ける文言ウィンドウ」
+     全体はA（紙・罫線・朱印・付箋）。現場ステージのテキスト
+     ウィンドウだけBの、絵の上に浮く半透明ウィンドウにする。
+     ============================================================ */
+  .mock-ab .caption { left:50%; right:auto; transform:translateX(-50%); bottom:26px;
+    width:min(880px,92%);
+    background:linear-gradient(180deg, rgba(255,251,246,.88), rgba(255,244,238,.94));
+    color:#3d2f42; border-radius:18px; padding:20px 30px 18px;
+    box-shadow:0 14px 40px rgba(50,30,70,.35);
+    border:1px solid rgba(255,255,255,.95); }
+  .mock-ab .caption .who { display:inline-block; background:#e88bb0; color:#fff;
+    font-weight:700; padding:3px 16px; border-radius:999px; letter-spacing:.12em;
+    margin-bottom:10px; }
+  .mock-ab .caption .line { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; }
+  .mock-ab .caption .next { color:#a06a86; }
+
+  /* ============================================================
      案C「素材パステル」— 色は背景の空と夕焼けから拾う。
      暗色UIをやめ、明るい水色×桃色×白で絵とUIを一つの画面にする。
      ============================================================ */
@@ -174,7 +191,8 @@
 <body>
 <nav class="switcher" aria-label="デザイン候補の切り替え">
   <b>デザイン候補（Issue #20）</b>
-  <button data-mock="a" aria-pressed="true">A 紙の事件簿</button>
+  <button data-mock="ab" aria-pressed="true">A+B 合成案</button>
+  <button data-mock="a" aria-pressed="false">A 紙の事件簿</button>
   <button data-mock="b" aria-pressed="false">B 絵に溶けるADV</button>
   <button data-mock="c" aria-pressed="false">C 素材パステル</button>
   <button data-mock="d" aria-pressed="false">D 映画のスクリーン</button>
@@ -216,13 +234,15 @@
   </div>
 </template>
 
-<section class="mock mock-a on" data-mock="a"></section>
+<section class="mock mock-a mock-ab on" data-mock="ab"></section>
+<section class="mock mock-a" data-mock="a"></section>
 <section class="mock mock-b" data-mock="b"></section>
 <section class="mock mock-c" data-mock="c"></section>
 <section class="mock mock-d" data-mock="d"></section>
 
 <script>
   const AIMS = {
+    ab: "<strong>A+B 合成案（決定）</strong> ― 全体はA「紙の事件簿」（紙・罫線・朱印・付箋）。事件画面のテキストウィンドウだけB「絵に溶けるADV」の、絵の上に浮く半透明ウィンドウにする。",
     a: "<strong>A 紙の事件簿</strong> ― 狙い：画面全体を「机の上の書類」にし、紙・罫線・朱印・付箋だけで強弱を作る。角丸と影の均一さを捨てる案。",
     b: "<strong>B 絵に溶けるADV</strong> ― 狙い：パネルを全部消して背景と立ち絵を画面そのものにし、操作は文言ウィンドウと浮く札だけにする案。",
     c: "<strong>C 素材パステル</strong> ― 狙い：暗色UIをやめ、背景の空と夕焼けから拾った明るい色で絵とUIを一つの画面にする案。",
@@ -241,7 +261,7 @@
   document.querySelectorAll(".switcher button").forEach(b =>
     b.addEventListener("click", () => show(b.dataset.mock)));
   const initial = new URLSearchParams(location.search).get("mock");
-  show(AIMS[initial] ? initial : "a");
+  show(AIMS[initial] ? initial : "ab");
 </script>
 </body>
 </html>
