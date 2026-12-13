@@ -1564,3 +1564,133 @@ input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(179, 57, 46, 
   font-size: 13px;
   line-height: 1.65;
 }
+
+/* ============================================================
+   現場文言は「かまいたちの夜方式」に戻す（ユーザー指示）
+   下部メッセージウィンドウだと長い文言と立ち絵が両立せず潰れるため、
+   周りの紙の事件簿・付箋・報告書の意匠は維持したまま、現場ステージ
+   の文言だけ全面半透明レイヤー＋明朝に戻す。聞き込みも同じ文法。
+   読み直し（バックログ）も同じレイヤー様式で統一する。
+   ============================================================ */
+:root {
+  --msg-layer: rgba(5, 8, 12, 0.72);
+  --msg-text: #eef3f6;
+}
+.stage-caption, .novel-window {
+  inset: 0;
+  left: 0; right: 0; top: 0; bottom: 0;
+  transform: none;
+  width: auto;
+  max-width: 100%;
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
+  background: rgba(8, 7, 12, 0.62);
+  background-image: none;
+  color: var(--msg-text);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 22px 26px 78px;
+  font-family: var(--msg-font);
+  font-size: var(--msg-size);
+  line-height: var(--msg-leading);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+.novel-window {
+  background: rgba(8, 7, 12, 0.58);
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.stage-caption[hidden], .novel-window[hidden], .backlog[hidden] { display: none !important; }
+.stage:has(.novel-window:not([hidden])) .stage-caption { display: none !important; }
+.stage:has(.backlog:not([hidden])) .stage-caption,
+.stage:has(.backlog:not([hidden])) .novel-window { visibility: hidden; }
+.stage.msg-hidden .stage-caption,
+.stage.msg-hidden .novel-window { visibility: hidden; }
+/* キャプション（場面説明）と文言は縦に流し、重ねない */
+#stage-caption-text {
+  flex: none;
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+  background-image: none;
+  line-height: var(--msg-leading);
+}
+#stage-caption-text:empty { display: none; }
+.stage-message, .novel-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 6px 2px 0;
+  background: transparent;
+  background-image: none;
+  color: var(--msg-text);
+  font-family: var(--msg-font);
+  font-size: var(--msg-size);
+  line-height: var(--msg-leading);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+.stage-message { margin-top: 10px; }
+.stage-message.ai { color: #bcd7ff; }
+.stage-message.celebration { color: #ffe1a8; }
+.stage-message.scene-divider { color: #f0b35e; text-align: center; }
+.stage-message.intro { color: var(--msg-text); }
+.novel-name {
+  flex: none;
+  align-self: flex-start;
+  display: inline-block;
+  background: #e88bb0;
+  color: #fff;
+  font-family: var(--msg-font);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 3px 16px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+  text-shadow: none;
+}
+.novel-name[hidden] { display: none; }
+.novel-foot { flex: none; padding-top: 12px; }
+.novel-progress { color: #d8c9a3; }
+.stage-next, #novel-next {
+  flex: none;
+  background: rgba(5, 8, 12, 0.55);
+  color: var(--msg-text);
+  border: 1px solid rgba(238, 243, 246, 0.4);
+  border-radius: 999px;
+  box-shadow: none;
+  text-shadow: none;
+}
+.stage-next { margin-top: auto; align-self: flex-end; }
+.stage-next:hover, #novel-next:hover { background: rgba(5, 8, 12, 0.75); color: #fff; }
+.stage-next[hidden] { display: none; }
+/* 読み直しも全面レイヤー様式（メインウィンドウの読み直し） */
+.backlog {
+  background: rgba(5, 8, 12, 0.92);
+  background-image: none;
+}
+.backlog .story { color: var(--msg-text); }
+.story { background: transparent; color: var(--msg-text); }
+.log li { color: var(--msg-text); border-bottom-color: rgba(238, 243, 246, 0.18); }
+.log li.ai, .story li.ai { color: #bcd7ff; border-left: 3px solid #7a9cc4; }
+.log li.celebration, .story li.celebration {
+  color: #ffe1a8; border-left: 3px solid #e0a83c; background: rgba(255, 225, 168, 0.10);
+}
+.log li.new, .story li.new { background: rgba(232, 139, 176, 0.14); }
+.story li.scene-divider, .log li.scene-divider { color: #f0b35e; }
+/* Xシェアボタン（main取り込み分） */
+#x-share-btn { min-height: 44px; }
+@media (max-width: 720px) {
+  .stage-caption, .novel-window {
+    width: auto;
+    bottom: 0;
+    max-height: none;
+    min-height: 0;
+    padding: 16px 16px 96px;
+    border-radius: 0;
+    line-height: var(--msg-leading);
+  }
+  .stage-message, .novel-text { line-height: var(--msg-leading); }
+  .stage-next, #novel-next { min-height: 40px; }
+}

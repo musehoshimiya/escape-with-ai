@@ -268,6 +268,7 @@ try {
   check("ステージに場面キャプションがある", await evalS(`document.querySelector('#stage-caption').textContent.length > 5`));
   check("事件簿に4件の事件が並ぶ", await evalS(`document.querySelectorAll('.case-item').length === 4`));
   check("バックログに intro が残っている", await evalS(`document.querySelector('#log').textContent.includes('あおぞら記念病院')`));
+  check("intro が現場ステージに出ている", await evalS(`document.querySelector('#stage-message').textContent.includes('あおぞら記念病院')`));
   check("スポットのヒントは全て折りたたまれている（デフォルト閉）",
     await evalS(`[...document.querySelectorAll('.spot-hint')].length >= 5 && [...document.querySelectorAll('.spot-hint')].every((d) => !d.open)`));
   check("キーワードのヒントも折りたたまれている（デフォルト閉）",
@@ -431,6 +432,8 @@ try {
   await waitS(`!document.querySelector('#recovered-banner').hidden`, "真結末バナー", 15000);
   check("ヤスを告発すると真結末（解決バナー）になる", true);
   await waitS(`!document.querySelector('#report-btn').hidden`, "報告書への入口ボタン", 15000);
+  check("解決バナーにX投稿ボタンが出る", await evalS(`!document.querySelector('#x-share-btn').hidden`));
+  check("ページタイトルが正式タイトル", await evalS(`document.title === 'あすなろ探偵事務所 〜いつものAIと〜'`));
   await evalS(`document.querySelector('#report-btn').click()`);
   await waitS(`!document.querySelector('#view-report').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書（別ビュー）", 15000);
   check("全体の報告書にプロンプトインジェクションの答え合わせが出る", true);
