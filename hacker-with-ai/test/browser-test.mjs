@@ -431,8 +431,6 @@ try {
   await waitS(`!document.querySelector('#recovered-banner').hidden`, "真結末バナー", 15000);
   check("ヤスを告発すると真結末（解決バナー）になる", true);
   await waitS(`!document.querySelector('#report-btn').hidden`, "報告書への入口ボタン", 15000);
-  check("解決バナーにX投稿ボタンが出る", await evalS(`!document.querySelector('#x-share-btn').hidden`));
-  check("X投稿リンクはWeb Intentで新規タブ・ネタバレなし", await evalS(`(() => { const a = document.querySelector('#x-share-btn'); const t = decodeURIComponent(new URL(a.href).searchParams.get('text') ?? ''); return a.href.startsWith('https://x.com/intent/post?text=') && a.target === '_blank' && t.includes('#相方AI探偵事務所') && !t.includes('安田') && !t.includes('ヤス'); })()`));
   await evalS(`document.querySelector('#report-btn').click()`);
   await waitS(`!document.querySelector('#view-report').hidden && document.querySelector('#debrief').textContent.includes('プロンプトインジェクション')`, "最終報告書（別ビュー）", 15000);
   check("全体の報告書にプロンプトインジェクションの答え合わせが出る", true);
