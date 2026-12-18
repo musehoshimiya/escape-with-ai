@@ -73,14 +73,14 @@ GitHub 連携の Workers Builds で、main へのマージが本番デプロイ�
 
 ## 構成
 
-- `server/content.mjs` — ゲーム内テキストのデータ集（タイトル・舞台・メール・証言・用語集・報告書。差し替えはここ）
+- `server/locales/ja/content.mjs` — 日本語のゲーム内テキストのデータ集（タイトル・舞台・メール・証言・用語集・報告書。差し替えはここ）。`server/content.mjs` は互換用の再export、`server/i18n.mjs` はロケール解決の土台（現在は日本語のみ）
 - `server/casebook.mjs` — 事件簿（事件の解放・切替・報告書・デバッグ操作）
 - `server/mission.mjs` / `mission2.mjs` / `mission3.mjs` / `mission4.mjs` — 各事件の状態・遷移・brief 生成
 - `server/prompt.mjs` — AI 招待プロンプトの生成（合言葉・用語・お祝いの作法）
 - `server/mcp.mjs` — 最小 MCP ハンドラ
 - `server/server.mjs` — HTTP サーバー＋API（依存なし、Node 標準のみ）
 - `worker/worker.mjs` — Cloudflare Workers 版（DO に状態保存）
-- `public/` — 参加画面＋調査画面（`index.html` / `style.css` / `app.js` / `sound.js`、`bg/` 背景、`char/` 立ち絵と差分）
+- `public/` — 参加画面＋調査画面（`index.html` / `style.css` / `app.js` / `sound.js`、`locales/ja.js` 日本語UI辞書、`bg/` 背景、`char/` 立ち絵と差分）
 - `test/` — ローカル検証スクリプト（API 全フロー／実ブラウザ操作／機構単体）
 - `BUILDLOG.md` — 開発記録
 - `AGENTS.md` — 開発エージェント向けの約束事

@@ -19,6 +19,7 @@ import {
 } from "../server/casebook.mjs";
 import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "../server/prompt.mjs";
 import { handleMcp } from "../server/mcp.mjs";
+import { STRINGS, formatString } from "../server/locales/ja/strings.mjs";
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj, null, 2), {
@@ -112,7 +113,7 @@ export class Session {
       .slice(-10)
       .map((e) => `#${e.seq} [${e.kind}] ${e.text}`)
       .join("\n");
-    const celebrateGetUrl = `${s.origin || this.origin}/api/sessions/${s.id}/ai/celebrate-get?word=${currentWord(s.case)}&text=（お祝いの言葉をURLエンコードしたもの）`;
+    const celebrateGetUrl = `${s.origin || this.origin}/api/sessions/${s.id}/ai/celebrate-get?word=${currentWord(s.case)}&text=${STRINGS.system.celebrateWordPlaceholder}`;
     return buildBrief(s.case, recent, celebrateGetUrl);
   }
 
@@ -130,7 +131,7 @@ export class Session {
       if (!/^[a-f0-9]{12}$/.test(id)) return json({ error: "invalid session id" }, 400);
       const doName = this.ctx.id?.name;
       if (doName && doName !== id) return json({ error: "session id mismatch" }, 400);
-      const name = String(body.name ?? "").trim() || "プレイヤー";
+      const name = String(body.name ?? "").trim() || STRINGS.system.defaultPlayerName;
       this.state = {
         id,
         name,
@@ -142,7 +143,7 @@ export class Session {
       };
       this.pushEvent("scene", sceneLabelOf(this.state.case));
       for (const ev of firstIntroEvents()) this.pushEvent("intro", ev.text, { cast: ev.cast });
-      this.pushEvent("game", `「${name}」さんが探偵事務所に加わった。相方のAIを待っている。`);
+      this.pushEvent("game", formatString(STRINGS.system.joinedEvent, { name }));
       await this.save();
       return json({ ok: true });
     }
@@ -214,7 +215,7 @@ export class Session {
       if (s.pendingBriefNotice) {
         const title = s.pendingBriefNotice;
         s.pendingBriefNotice = null;
-        this.pushEvent("ai", `取り直したよ。「${title}」の事件だね。`);
+        this.pushEvent("ai", formatString(STRINGS.system.briefRefreshed, { title }));
         await this.save();
       }
       return new Response(this.aiBrief(), {
@@ -253,8 +254,8 @@ export class Session {
       }
       return new Response(
         r.ok
-          ? `お祝いがゲーム画面に届きました。${r.message}`
-          : `お祝いを届けられませんでした（${r.reason}）`,
+          ? formatString(STRINGS.system.celebrateGetOk, { message: r.message })
+          : formatString(STRINGS.system.celebrateGetNg, { reason: r.reason }),
         {
           status: r.ok ? 200 : 400,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -273,7 +274,7 @@ export default {
 
     if (path === "/api/sessions" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
-      const name = String(body.name ?? "").trim() || "プレイヤー";
+      const name = String(body.name ?? "").trim() || STRINGS.system.defaultPlayerName;
       const id = newSessionId();
       const mobile = isMobileUA(req.headers.get("user-agent"));
       const stub = env.SESSION.getByName(id);
@@ -327,7 +328,7 @@ export default {
         const d = await r.json();
         return (
           d.events.map((e) => `#${e.seq} [${e.kind}] ${e.text}`).join("\n") ||
-          "（新しい出来事はない）"
+          STRINGS.system.noNewEvents
         );
       },
       postMessage: async (text) => {
@@ -346,7 +347,7 @@ export default {
         });
         if (r.ok) return { ok: true };
         const d = await r.json().catch(() => ({}));
-        return { ok: false, reason: d.reason ?? "お祝いを届けられませんでした。" };
+        return { ok: false, reason: d.reason ?? STRINGS.system.celebrateFailed };
       },
     });
     const runMcp = async (resolve) => {

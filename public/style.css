@@ -281,7 +281,7 @@ textarea {
 .debrief-item p { margin: 0 0 6px; font-size: 14px; }
 .debrief-item .defense { color: var(--muted); }
 .debrief-item .defense::before {
-  content: "現実での備え："; color: var(--ok); font-family: var(--mono); font-size: 12px;
+  content: attr(data-label); color: var(--ok); font-family: var(--mono); font-size: 12px;
 }
 
 /* ---- ダイアログ ---- */
