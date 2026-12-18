@@ -387,7 +387,7 @@ const PORT = 18902;
 const BASE = `http://localhost:${PORT}`;
 const server = spawn("node", ["server/server.mjs"], {
   cwd: new URL("..", import.meta.url).pathname,
-  env: { ...process.env, PORT: String(PORT), GAME_LOCK_MS: "1200" },
+  env: { ...process.env, PORT: String(PORT), GAME_LOCK_MS: "1200", DEBUG_MODE: "on" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 server.stderr.on("data", (d) => process.stderr.write(`[server] ${d}`));
@@ -418,7 +418,7 @@ try {
   const br = await fetch(`${BASE}/api/sessions/${sid}/ai/brief`).then((r) => r.text());
   check("HTTP brief に事件簿ヘッダがある", br.includes("事件簿"));
   check("HTTP brief（m1）に汚染文が入らない", !br.includes(POISON_DOC));
-  check("state に debugEnabled がある（既定は有効）", st.debugEnabled === true);
+  check("state に debugEnabled がある（DEBUG_MODE=on で有効）", st.debugEnabled === true);
   const dbg = await fetch(`${BASE}/api/sessions/${sid}/debug`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ command: "goto", mission: "m3" }),
