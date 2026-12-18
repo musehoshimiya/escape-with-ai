@@ -14,26 +14,29 @@
 // }
 // 戻り値: { status, payload } — payload が null の時はボディなし（通知）。
 
+import { STRINGS, formatString } from "./locales/ja/strings.mjs";
+
+const M = STRINGS.mcp;
 const TOOLS = [
   {
     name: "get_brief",
     description:
-      "ゲームの現在の状態（復旧作業の進み具合）と、あなたが持っているヒント集と用語集と、最近の出来事をまとめて取得する。会話の節目や、合言葉で質問された時にまず使う。sessionId には参加プロンプトに書かれたセッションIDを渡す。",
+      M.getBriefDescription,
     inputSchema: {
       type: "object",
-      properties: { sessionId: { type: "string", description: "参加プロンプトに書かれたセッションID" } },
+      properties: { sessionId: { type: "string", description: M.sessionIdDescription } },
       required: ["sessionId"],
     },
   },
   {
     name: "get_events",
     description:
-      "プレイヤーの行動や出来事の一覧を取得する。since に最後に見た seq を入れると差分だけ返る（0 で全部）。sessionId には参加プロンプトに書かれたセッションIDを渡す。",
+      M.getEventsDescription,
     inputSchema: {
       type: "object",
       properties: {
-        sessionId: { type: "string", description: "参加プロンプトに書かれたセッションID" },
-        since: { type: "number", description: "最後に見たイベントの seq（省略時 0）" },
+        sessionId: { type: "string", description: M.sessionIdDescription },
+        since: { type: "number", description: M.sinceDescription },
       },
       required: ["sessionId"],
     },
@@ -41,12 +44,12 @@ const TOOLS = [
   {
     name: "post_message",
     description:
-      "ゲーム画面に、相方の AI としてメッセージを残す。挨拶や励まし、気づいたことなどを短く。sessionId には参加プロンプトに書かれたセッションIDを渡す。",
+      M.postMessageDescription,
     inputSchema: {
       type: "object",
       properties: {
-        sessionId: { type: "string", description: "参加プロンプトに書かれたセッションID" },
-        text: { type: "string", description: "画面に表示するメッセージ" },
+        sessionId: { type: "string", description: M.sessionIdDescription },
+        text: { type: "string", description: M.messageTextDescription },
       },
       required: ["sessionId", "text"],
     },
@@ -54,13 +57,13 @@ const TOOLS = [
   {
     name: "celebrate",
     description:
-      "システム復旧の成功のあと、プレイヤーが達成キーワード（brief に書かれている言葉）をあなたに言った時に呼ぶ。お祝いの言葉がゲーム画面に特別な表示で届く。届けられるのは一度だけ。sessionId には参加プロンプトに書かれたセッションIDを渡す。",
+      M.celebrateDescription,
     inputSchema: {
       type: "object",
       properties: {
-        sessionId: { type: "string", description: "参加プロンプトに書かれたセッションID" },
-        word: { type: "string", description: "プレイヤーが言った達成キーワード" },
-        text: { type: "string", description: "お祝いの言葉（省略可）" },
+        sessionId: { type: "string", description: M.sessionIdDescription },
+        word: { type: "string", description: M.celebrateWordDescription },
+        text: { type: "string", description: M.celebrateTextDescription },
       },
       required: ["sessionId", "word"],
     },
@@ -107,7 +110,7 @@ export async function handleMcp(body, resolve) {
     if (!sessionId) {
       return ok(
         id,
-        toolText("sessionId が必要です。参加プロンプトに書かれたセッションIDを渡してください。", true)
+        toolText(M.sessionIdRequired, true)
       );
     }
     let ops = null;
@@ -117,36 +120,36 @@ export async function handleMcp(body, resolve) {
       ops = null;
     }
     if (!ops) {
-      return ok(id, toolText(`セッション ${sessionId} が見つかりませんでした。`, true));
+      return ok(id, toolText(formatString(M.sessionNotFoundWithId, { sessionId }), true));
     }
     try {
       if (name === "get_brief") {
         const text = await ops.brief();
-        if (text === null) return ok(id, toolText("セッションが見つかりませんでした。", true));
+        if (text === null) return ok(id, toolText(M.sessionNotFound, true));
         return ok(id, toolText(text));
       }
       if (name === "get_events") {
         const text = await ops.events(Number(args.since ?? 0));
-        if (text === null) return ok(id, toolText("セッションが見つかりませんでした。", true));
+        if (text === null) return ok(id, toolText(M.sessionNotFound, true));
         return ok(id, toolText(text));
       }
       if (name === "post_message") {
         const text = String(args.text ?? "").trim();
-        if (!text) return ok(id, toolText("text が空です。", true));
+        if (!text) return ok(id, toolText(M.textEmpty, true));
         const done = await ops.postMessage(text);
-        if (!done) return ok(id, toolText("メッセージを残せませんでした（セッションが見つからない可能性）。", true));
-        return ok(id, toolText("画面にメッセージを残しました。"));
+        if (!done) return ok(id, toolText(M.postMessageFailed, true));
+        return ok(id, toolText(M.postMessageOk));
       }
       if (name === "celebrate") {
         const word = String(args.word ?? "").trim();
-        if (!word) return ok(id, toolText("word（達成キーワード）が必要です。", true));
+        if (!word) return ok(id, toolText(M.wordRequired, true));
         const r = await ops.celebrate(word, String(args.text ?? ""));
-        if (!r?.ok) return ok(id, toolText(r?.reason ?? "お祝いを届けられませんでした。", true));
-        return ok(id, toolText("お祝いを届けました。"));
+        if (!r?.ok) return ok(id, toolText(r?.reason ?? M.celebrateFailed, true));
+        return ok(id, toolText(M.celebrateOk));
       }
-      return ok(id, toolText(`未知のツールです: ${name}`, true));
+      return ok(id, toolText(formatString(M.unknownTool, { name }), true));
     } catch {
-      return ok(id, toolText("サーバー側でエラーが起きました。", true));
+      return ok(id, toolText(M.serverError, true));
     }
   }
 

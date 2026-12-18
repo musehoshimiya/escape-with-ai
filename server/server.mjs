@@ -23,6 +23,7 @@ import {
 } from "./casebook.mjs";
 import { buildJoinPrompt, buildRejoinPrompt, isMobileUA } from "./prompt.mjs";
 import { handleMcp } from "./mcp.mjs";
+import { STRINGS, formatString } from "./locales/ja/strings.mjs";
 
 const PORT = process.env.PORT ?? 8788;
 // デバッグモードの有効化可否。既定は無効（1.0.0）。DEBUG_MODE=on（true/1/yes でも可）の時だけ有効。
@@ -46,7 +47,7 @@ function newSession(name, mobile = false) {
   };
   pushEvent(s, "scene", sceneLabelOf(s.case));
   for (const ev of firstIntroEvents()) pushEvent(s, "intro", ev.text, { cast: ev.cast });
-  pushEvent(s, "game", `「${name}」さんが探偵事務所に加わった。相方のAIを待っている。`);
+  pushEvent(s, "game", formatString(STRINGS.system.joinedEvent, { name }));
   sessions.set(id, s);
   return s;
 }
@@ -72,7 +73,7 @@ function aiBrief(s, baseUrl) {
     .slice(-10)
     .map((e) => `#${e.seq} [${e.kind}] ${e.text}`)
     .join("\n");
-  const celebrateGetUrl = `${baseUrl}/api/sessions/${s.id}/ai/celebrate-get?word=${currentWord(s.case)}&text=（お祝いの言葉をURLエンコードしたもの）`;
+  const celebrateGetUrl = `${baseUrl}/api/sessions/${s.id}/ai/celebrate-get?word=${currentWord(s.case)}&text=${STRINGS.system.celebrateWordPlaceholder}`;
   return buildBrief(s.case, recent, celebrateGetUrl);
 }
 
@@ -113,7 +114,7 @@ const server = createServer(async (req, res) => {
   // --- API ---
   if (path === "/api/sessions" && req.method === "POST") {
     const body = await readJson(req);
-    const name = String(body.name ?? "").trim() || "プレイヤー";
+    const name = String(body.name ?? "").trim() || STRINGS.system.defaultPlayerName;
     const mobile = isMobileUA(req.headers["user-agent"]);
     const s = newSession(name, mobile);
     const baseUrl = publicBase(req);
@@ -204,7 +205,7 @@ const server = createServer(async (req, res) => {
       if (s.pendingBriefNotice) {
         const title = s.pendingBriefNotice;
         s.pendingBriefNotice = null;
-        pushEvent(s, "ai", `取り直したよ。「${title}」の事件だね。`);
+        pushEvent(s, "ai", formatString(STRINGS.system.briefRefreshed, { title }));
       }
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(aiBrief(s, publicBase(req)));
@@ -237,8 +238,8 @@ const server = createServer(async (req, res) => {
       res.writeHead(r.ok ? 200 : 400, { "Content-Type": "text/plain; charset=utf-8" });
       return res.end(
         r.ok
-          ? `お祝いがゲーム画面に届きました。${r.message}`
-          : `お祝いを届けられませんでした（${r.reason}）`
+          ? formatString(STRINGS.system.celebrateGetOk, { message: r.message })
+          : formatString(STRINGS.system.celebrateGetNg, { reason: r.reason })
       );
     }
 
@@ -252,7 +253,7 @@ const server = createServer(async (req, res) => {
       s.events
         .filter((e) => e.seq > since)
         .map((e) => `#${e.seq} [${e.kind}] ${e.text}`)
-        .join("\n") || "（新しい出来事はない）",
+        .join("\n") || STRINGS.system.noNewEvents,
     postMessage: async (text) => {
       pushEvent(s, "ai", text);
       return true;

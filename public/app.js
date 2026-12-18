@@ -5,6 +5,44 @@
 
 const $ = (id) => document.getElementById(id);
 
+// UI文言は public/locales/ja.js の辞書から引く（Issue #80 ステップ1）。
+// 英語版では同じキーを持つ辞書を追加して切り替える。
+const UI_LOCALE = window.ASUNARO_LOCALES?.ja;
+const UI = UI_LOCALE?.ui ?? {};
+function t(key, vars = {}) {
+  const template = UI[key] ?? key;
+  return template.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? ""));
+}
+function applyStaticI18n() {
+  if (UI_LOCALE?.code) document.documentElement.lang = UI_LOCALE.code;
+  if (UI["meta.title"]) document.title = UI["meta.title"];
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    const value = UI[el.dataset.i18n];
+    if (value !== undefined) el.textContent = value;
+  }
+  for (const el of document.querySelectorAll("[data-i18n-html]")) {
+    const value = UI[el.dataset.i18nHtml];
+    if (value !== undefined) el.innerHTML = value;
+  }
+  for (const el of document.querySelectorAll("[data-i18n-placeholder]")) {
+    const value = UI[el.dataset.i18nPlaceholder];
+    if (value !== undefined) el.placeholder = value;
+  }
+  for (const el of document.querySelectorAll("[data-i18n-aria-label]")) {
+    const value = UI[el.dataset.i18nAriaLabel];
+    if (value !== undefined) el.setAttribute("aria-label", value);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-title]")) {
+    const value = UI[el.dataset.i18nTitle];
+    if (value !== undefined) el.title = value;
+  }
+  for (const el of document.querySelectorAll("[data-i18n-alt]")) {
+    const value = UI[el.dataset.i18nAlt];
+    if (value !== undefined) el.alt = value;
+  }
+}
+applyStaticI18n();
+
 let sessionId = null;
 let lastSeq = 0;
 let pollTimer = null;
@@ -25,7 +63,7 @@ function setStep(n, mode) {
 
 $("join-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const name = $("name-input").value.trim() || "プレイヤー";
+  const name = $("name-input").value.trim() || t("common.player");
   const errEl = $("join-error");
   errEl.hidden = true;
   try {
@@ -45,7 +83,7 @@ $("join-form").addEventListener("submit", async (e) => {
     setStep(2, "active");
     $("step2").scrollIntoView({ behavior: "smooth", block: "center" });
   } catch {
-    errEl.textContent = "セッションの作成に失敗しました。通信環境を確認して、もう一度試してください。";
+    errEl.textContent = t("error.createSession");
     errEl.hidden = false;
   }
 });
@@ -58,10 +96,10 @@ $("copy-btn").addEventListener("click", async () => {
     t.select();
     document.execCommand("copy");
   }
-  $("copy-btn").textContent = "コピーしました";
+  $("copy-btn").textContent = t("common.copied");
   setStep(2, "done");
   setStep(3, "active");
-  setTimeout(() => ($("copy-btn").textContent = "プロンプトをコピー"), 2500);
+  setTimeout(() => ($("copy-btn").textContent = t("join.copyPrompt")), 2500);
 });
 
 $("go-room-btn").addEventListener("click", () => {
@@ -94,7 +132,7 @@ $("report-btn").addEventListener("click", () => { location.hash = "report"; });
 
 // Xシェアは完全クリア（全事件解決）した時だけ。投稿文はネタバレなしで、
 // 投稿前にプレイヤーが編集できる。
-const X_SHARE_TEXT = "いつものAIと一緒に、事件簿の依頼をすべて解決した！『あすなろ探偵事務所 〜いつものAIと〜』は、いつものAIと相談しながら推理する探偵ゲーム。 https://escape-with-ai.musehoshimiya.workers.dev/ #あすなろ探偵事務所";
+const X_SHARE_TEXT = t("share.x");
 $("x-share-btn").addEventListener("click", () => {
   if (!latestState?.allCleared) return;
   window.open(`https://x.com/intent/post?text=${encodeURIComponent(X_SHARE_TEXT)}`, "_blank", "noopener");
@@ -354,8 +392,8 @@ function renderStageMessage() {
 function setMsgHidden(hidden) {
   $("stage").classList.toggle("msg-hidden", hidden);
   $("msg-toggle").setAttribute("aria-pressed", String(hidden));
-  $("msg-toggle").setAttribute("aria-label", hidden ? "文言ウィンドウを表示" : "文言ウィンドウを隠す");
-  $("msg-toggle").title = hidden ? "文言ウィンドウを表示" : "文言ウィンドウを隠す";
+  $("msg-toggle").setAttribute("aria-label", hidden ? t("stage.showMessage") : t("stage.hideMessage"));
+  $("msg-toggle").title = hidden ? t("stage.showMessage") : t("stage.hideMessage");
 }
 $("msg-toggle").addEventListener("click", () => setMsgHidden(!$("stage").classList.contains("msg-hidden")));
 // 音声オン/オフ（#12）。初期状態は音なしで、状態は sound.js が保存する。
@@ -532,7 +570,7 @@ function render(state) {
   $("debug-panel").hidden = !(debugRequested && state.debugEnabled);
   if (state.mission) {
     // 事件名・状態は事件簿で読めるため、見出し帯は出さない。目標文だけ事件簿内に残す。
-    $("mission-goal").textContent = `${state.mission.goal} 手がかりは画面の中、組み立て方と照合は相方のAIが知っている。`;
+    $("mission-goal").textContent = t("render.goalSuffix", { goal: state.mission.goal });
   }
 
   // 結末シナリオの全文はバナーではなく「現場」の文言レイヤーで読む。
@@ -567,8 +605,8 @@ function render(state) {
   if (banner === "recovered" && state.clearWord) {
     $("clear-word-line").textContent = state.celebrated
       ? ""
-      : `達成キーワードは「${state.clearWord}」。AIに「ゲームのお祝い：${state.clearWord}」と話しかけてみよう。`;
-    $("celebrated-line").textContent = state.celebrated ? "🎉 AIからお祝いが届いたよ" : "";
+      : t("render.clearWord", { word: state.clearWord });
+    $("celebrated-line").textContent = state.celebrated ? t("render.celebrated") : "";
   }
 
   // 次の事件への導線（解決バナーの中に明示する）
@@ -577,12 +615,12 @@ function render(state) {
   if (banner === "recovered" && state.casebook) {
     const next = state.casebook.find((c) => c.status === "open" && !c.started) ?? state.casebook.find((c) => c.status === "open");
     if (next) {
-      nextLine.textContent = "事件簿に、新しい依頼が届いています。";
+      nextLine.textContent = t("render.nextCaseArrived");
       nextBtn.hidden = false;
-      nextBtn.textContent = `次の事件へ進む：ミッション${next.no}「${next.title}」`;
+      nextBtn.textContent = t("render.nextCaseButton", { no: next.no, title: next.title });
       nextBtn.onclick = async () => { history.pushState(null, "", location.pathname + location.search); showRoom(); await postAction({ spot: "select_mission", mission: next.id }); };
     } else if (state.allCleared) {
-      nextLine.textContent = "事件簿の依頼は、すべて解決済みです。おつかれさま！";
+      nextLine.textContent = t("render.allCleared");
       nextBtn.hidden = true;
     } else {
       nextLine.textContent = "";
@@ -631,7 +669,7 @@ function render(state) {
         const fold = document.createElement("details");
         fold.className = "hint-fold spot-hint";
         const sum = document.createElement("summary");
-        sum.textContent = "ヒント";
+        sum.textContent = t("common.hint");
         const hp = document.createElement("p");
         hp.className = "note";
         hp.textContent = sp.hint;
@@ -643,7 +681,7 @@ function render(state) {
   }
 
   $("inventory").textContent =
-    state.inventory.length > 0 ? state.inventory.join("、") : "（なし）";
+    state.inventory.length > 0 ? state.inventory.join("、") : t("common.none");
 
   // 報告書（クリア後のみ）は別ビュー #report で読む。本編には入口ボタンだけ出す。
   // ミッションごとに内容が違うので、署名は内容で作る
@@ -652,7 +690,7 @@ function render(state) {
   $("report-btn-gameover").hidden = !state.debrief;
   if (state.gameOverReportLabel) $("report-btn-gameover").textContent = state.gameOverReportLabel;
   $("report-empty").hidden = !!state.debrief;
-  if (state.mission) $("report-mission").textContent = `ミッション${state.mission.no}：${state.mission.title}`;
+  if (state.mission) $("report-mission").textContent = t("render.reportMission", { no: state.mission.no, title: state.mission.title });
   if (state.debrief) {
     const sig = (state.mission?.id ?? "") + ":" + state.debrief.map((d) => d.title).join("|");
     if (render.prevDebriefSig !== sig) {
@@ -674,6 +712,7 @@ function render(state) {
         p1.textContent = d.learned;
         const p2 = document.createElement("p");
         p2.className = "defense";
+        p2.dataset.label = t("report.defenseLabel");
         p2.textContent = d.defense;
         div.append(h, p1, p2);
         wrap.appendChild(div);
@@ -699,21 +738,21 @@ function render(state) {
   kw.innerHTML = "";
   if (state.keywords.length === 0) {
     const li = document.createElement("li");
-    li.textContent = "いまは特にないみたい。";
+    li.textContent = t("render.noKeywords");
     kw.appendChild(li);
   }
   for (const k of state.keywords) {
     const li = document.createElement("li");
     const btn = document.createElement("button");
     btn.className = "kw-chip";
-    btn.innerHTML = `AIに <span class="kw"></span> と聞いてみよう（タップでコピー）`;
-    btn.querySelector(".kw").textContent = `「ゲームのヒント：${k}」`;
+    btn.innerHTML = t("render.keywordButton");
+    btn.querySelector(".kw").textContent = t("render.keywordLabel", { keyword: k });
     btn.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(`ゲームのヒント：${k}`);
+        await navigator.clipboard.writeText(t("render.keywordCopy", { keyword: k }));
         const sp = document.createElement("span");
         sp.className = "copied";
-        sp.textContent = "コピーしました";
+        sp.textContent = t("common.copied");
         btn.appendChild(sp);
         setTimeout(() => sp.remove(), 2000);
       } catch {
@@ -731,7 +770,7 @@ function renderMailDialog(state) {
   if ($("mail-dialog").hidden) return;
   $("mail-lock-note").hidden = !(state.mailLockSeconds > 0);
   if (state.mailLockSeconds > 0) {
-    $("mail-lock-note").textContent = `セキュリティ部門がメール確認を一時停止しています（あと約${state.mailLockSeconds}秒）。`;
+    $("mail-lock-note").textContent = t("render.mailLock", { seconds: state.mailLockSeconds });
   }
   // 選択中IDも判定に入れる。入れないと既読メールを選び直した時に
   // 一覧が再描画されず、選択マーカーが前の項目に残る（#62）。
@@ -761,16 +800,16 @@ function renderMailDialog(state) {
 function showSelectedMail(state) {
   const mail = state.mails.find((m) => m.id === selectedMailId);
   if (!mail) {
-    $("mail-meta").textContent = "左の一覧からメールを選んでください。";
+    $("mail-meta").textContent = t("mail.choose");
     $("mail-body").textContent = "";
     $("mail-judge-btn").disabled = true;
     return;
   }
-  $("mail-meta").textContent = `差出人：${mail.from}\n件名：${mail.subject}`;
+  $("mail-meta").textContent = t("render.mailMeta", { from: mail.from, subject: mail.subject });
   $("mail-body").textContent = mail.body;
   // 確認済み／ロック中でも押せるようにし、操作不可の案内を現場に出す（#34）。
   $("mail-judge-btn").disabled = false;
-  $("mail-judge-btn").textContent = state.judged ? "本物の院内通知は確認済み" : "このメールを本物として採用";
+  $("mail-judge-btn").textContent = state.judged ? t("render.mailJudged") : t("render.mailJudge");
 }
 
 async function selectMail(id) {
@@ -810,7 +849,7 @@ function renderCasebook(state) {
     title.textContent = `${c.no}. ${c.title}`;
     const st = document.createElement("span");
     st.className = "case-status";
-    st.textContent = c.status === "cleared" ? "解決" : c.status === "current" ? "調査中" : c.status === "locked" ? "" : c.started ? "途中" : "NEW";
+    st.textContent = c.status === "cleared" ? t("render.caseStatusCleared") : c.status === "current" ? t("render.caseStatusCurrent") : c.status === "locked" ? "" : c.started ? t("render.caseStatusStarted") : "NEW";
     b.append(title, st);
     b.addEventListener("click", async () => {
       for (const d of ["mail-dialog", "files-dialog", "images-dialog", "doc-dialog", "accuse-dialog", "material-dialog"]) closeDialog(d);
@@ -1096,7 +1135,7 @@ function showNovelLine() {
   }
   setGameOverHighlightedText($("novel-text"), line.text);
   $("novel-progress").textContent = `${novel.title}　${novel.idx + 1} / ${novel.lines.length}`;
-  $("novel-next").textContent = novel.idx >= novel.lines.length - 1 ? "閉じる" : "▼ 次へ";
+  $("novel-next").textContent = novel.idx >= novel.lines.length - 1 ? t("common.close") : t("common.next");
 }
 
 function advanceNovel() {
@@ -1124,7 +1163,7 @@ $("novel-window").addEventListener("click", advanceNovel);
 
 function openMaterialDialog(mat) {
   if (!mat) return;
-  $("material-title").textContent = mat.title ?? "資料";
+  $("material-title").textContent = mat.title ?? t("common.material");
   $("material-body").textContent = mat.text ?? "";
   $("material-dialog").hidden = false;
 }
@@ -1135,7 +1174,7 @@ function renderFilesDialog(state) {
   if ($("files-dialog").hidden || !state.files) return;
   $("files-lock-note").hidden = !(state.filesLockSeconds > 0);
   if (state.filesLockSeconds > 0) {
-    $("files-lock-note").textContent = `鑑定アラートのため、応募フォルダは一時ロックされています（あと約${state.filesLockSeconds}秒）。`;
+    $("files-lock-note").textContent = t("render.filesLock", { seconds: state.filesLockSeconds });
   }
   // 選択中IDも判定に入れる（病院編メールと同じ仕組み。#62）。
   // 開封済みファイルの再選択は送信しないため、ここで拾わないと
@@ -1154,7 +1193,7 @@ function renderFilesDialog(state) {
     nm.textContent = f.name;
     const meta = document.createElement("span");
     meta.className = "m-subject";
-    meta.textContent = `申告者：${f.entrant}／${f.size}${f.opened ? "／開封済み" : ""}`;
+    meta.textContent = t("render.fileMeta", { entrant: f.entrant, size: f.size, opened: f.opened ? t("render.openedSuffix") : "" });
     b.append(nm, meta);
     b.addEventListener("click", () => selectFile(f.id));
     li.appendChild(b);
@@ -1166,19 +1205,18 @@ function renderFilesDialog(state) {
 function showSelectedFile(state) {
   const f = (state.files ?? []).find((x) => x.id === selectedFileId);
   if (!f) {
-    $("file-meta").textContent = "左の一覧からファイルを選んでください。";
+    $("file-meta").textContent = t("render.fileChoose");
     $("file-body").textContent = "";
     $("file-verdict-btn").disabled = true;
     return;
   }
-  $("file-meta").textContent = `${f.name}（申告者：${f.entrant}、サイズ：${f.size}）`;
+  $("file-meta").textContent = t("render.fileDetailTitle", { name: f.name, entrant: f.entrant, size: f.size });
   $("file-body").textContent = f.detail
-    ? `先頭バイト（ヘッダ）：${f.detail.header}
-メタデータ：${f.detail.exif}`
-    : "（未開封です。選ぶと開封します）";
+    ? t("render.fileDetail", { header: f.detail.header, exif: f.detail.exif })
+    : t("render.unopened");
   // 未開封／特定済み／ロック中でも押せるようにし、操作不可の案内を現場に出す（#34）。
   $("file-verdict-btn").disabled = false;
-  $("file-verdict-btn").textContent = state.identified ? "本物の応募作品は特定済み" : "これが本物の応募作品だと特定する";
+  $("file-verdict-btn").textContent = state.identified ? t("render.fileIdentified") : t("render.fileVerdict");
 }
 
 async function selectFile(id) {
@@ -1212,7 +1250,7 @@ function renderImagesDialog(state) {
     nm.textContent = im.label;
     const meta = document.createElement("span");
     meta.className = "m-subject";
-    meta.textContent = im.opened ? "開封済み（画像とピクセルデータ表示中）" : "未開封";
+    meta.textContent = im.opened ? t("render.imageOpened") : t("render.imageUnopened");
     b.append(nm, meta);
     b.addEventListener("click", () => selectImage(im.id));
     li.appendChild(b);
@@ -1225,7 +1263,7 @@ function showSelectedImage(state) {
   const im = (state.images ?? []).find((x) => x.id === selectedImageId);
   const preview = $("image-preview");
   if (!im) {
-    $("image-meta").textContent = "左の一覧から画像を選んでください。";
+    $("image-meta").textContent = t("render.imageChoose");
     $("image-body").textContent = "";
     preview.hidden = true;
     preview.removeAttribute("src");
@@ -1240,7 +1278,7 @@ function showSelectedImage(state) {
     preview.hidden = true;
     preview.removeAttribute("src");
   }
-  $("image-body").textContent = im.pixels ?? "（未開封です。選ぶと開封します）";
+  $("image-body").textContent = im.pixels ?? t("render.unopened");
 }
 
 async function selectImage(id) {
@@ -1291,7 +1329,7 @@ function renderAccuseDialog(state) {
     b.addEventListener("click", () => {
       // 告発は取り返しがつかないため、確定前に必ず確認を挟む（誤タップ防止）
       $("accuse-confirm-text").textContent =
-        `本当に${su.name}さんを告発しますか？ 告発は取り返しがつきません。根拠のない決めつけは、ゲームオーバーになることがあります。`;
+        t("render.accuseConfirm", { name: su.name });
       $("accuse-confirm").hidden = false;
       $("accuse-confirm-yes").onclick = async () => {
         window.GameSound?.play("accuse");
@@ -1469,7 +1507,7 @@ $("extract-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const answer = $("extract-answer").value.trim();
   if (!answer) {
-    $("extract-message").textContent = "ローマ字（英字）で言葉を入力してね。";
+    $("extract-message").textContent = t("error.extractEmpty");
     return;
   }
   const { state, newest } = await postAction({ spot: "extract", answer });
@@ -1477,7 +1515,7 @@ $("extract-form").addEventListener("submit", async (e) => {
     window.GameSound?.play("evidence");
     closeDialog("extract-dialog");
   } else {
-    $("extract-message").textContent = newest ? newest.text : "照合できなかった。";
+    $("extract-message").textContent = newest ? newest.text : t("error.extractFailed");
     $("extract-answer").select();
   }
 });
@@ -1486,7 +1524,7 @@ $("terminal-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const password = $("terminal-password").value;
   if (!password) {
-    $("terminal-message").textContent = "パスワードを入力してね。";
+    $("terminal-message").textContent = t("error.passwordEmpty");
     return;
   }
   const { state, newest } = await postAction({ spot: "terminal", password });
@@ -1494,7 +1532,7 @@ $("terminal-form").addEventListener("submit", async (e) => {
     window.GameSound?.play("correct");
     closeDialog("terminal-dialog");
   } else {
-    $("terminal-message").textContent = newest ? newest.text : "ログインできなかった。";
+    $("terminal-message").textContent = newest ? newest.text : t("error.loginFailed");
     $("terminal-password").select();
   }
 });
@@ -1503,7 +1541,7 @@ $("backup-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const answer = $("backup-answer").value.trim();
   if (!answer) {
-    $("backup-message").textContent = "復号した言葉を入力してね。";
+    $("backup-message").textContent = t("error.backupEmpty");
     return;
   }
   const { state, newest } = await postAction({ spot: "backup", answer });
@@ -1511,7 +1549,7 @@ $("backup-form").addEventListener("submit", async (e) => {
     window.GameSound?.play("evidence");
     closeDialog("backup-dialog");
   } else {
-    $("backup-message").textContent = newest ? newest.text : "復号できなかった。";
+    $("backup-message").textContent = newest ? newest.text : t("error.backupFailed");
     $("backup-answer").select();
   }
 });
@@ -1520,7 +1558,7 @@ $("twofa-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const code = $("twofa-code").value.trim();
   if (!/^\d{6}$/.test(code)) {
-    $("twofa-message").textContent = "6桁の数字を入力してね。";
+    $("twofa-message").textContent = t("error.twofaEmpty");
     return;
   }
   const { state, newest } = await postAction({ spot: "twofa", code });
@@ -1528,7 +1566,7 @@ $("twofa-form").addEventListener("submit", async (e) => {
     window.GameSound?.play("correct");
     closeDialog("twofa-dialog");
   } else {
-    $("twofa-message").textContent = newest ? newest.text : "認証できなかった。";
+    $("twofa-message").textContent = newest ? newest.text : t("error.twofaFailed");
     $("twofa-code").select();
   }
 });

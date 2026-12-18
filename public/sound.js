@@ -341,7 +341,8 @@
     const btn = document.getElementById("sound-toggle");
     if (!btn) return;
     btn.setAttribute("aria-pressed", String(enabled));
-    const label = enabled ? "音をオフにする" : "音をオンにする";
+    const ui = window.ASUNARO_LOCALES?.ja?.ui ?? {};
+    const label = enabled ? (ui["stage.soundOff"] ?? "音をオフにする") : (ui["stage.soundOn"] ?? "音をオンにする");
     btn.setAttribute("aria-label", label);
     btn.title = label;
     btn.classList.toggle("is-on", enabled);
